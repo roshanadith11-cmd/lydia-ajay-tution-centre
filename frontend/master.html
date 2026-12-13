@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Data - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <h1 style="margin-bottom: 20px;">🏫 Master Data Management</h1>
+        <p style="color:#666; margin-bottom: 25px;">Group students by Board, School and Class/Grade.</p>
+
+        <div class="dashboard-grid">
+            <!-- Boards -->
+            <div class="dashboard-card">
+                <h2>🎯 Boards</h2>
+                <div id="boardsList" style="margin-bottom: 15px;"></div>
+                <form id="addBoardForm" style="display:flex;gap:8px;">
+                    <input type="text" id="boardName" placeholder="Board name (e.g., CBSE)" required>
+                    <button type="submit">Add</button>
+                </form>
+                <div id="boardMsg"></div>
+            </div>
+
+            <!-- Schools -->
+            <div class="dashboard-card">
+                <h2>🏛️ Schools</h2>
+                <div id="schoolsList" style="margin-bottom: 15px;"></div>
+                <form id="addSchoolForm" style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input type="text" id="schoolName" placeholder="School name" required>
+                    <select id="schoolBoard" required>
+                        <option value="">Select Board</option>
+                    </select>
+                    <button type="submit">Add</button>
+                </form>
+                <div id="schoolMsg"></div>
+            </div>
+
+            <!-- Classes -->
+            <div class="dashboard-card">
+                <h2>📚 Classes / Grades</h2>
+                <div id="classesList" style="margin-bottom: 15px;"></div>
+                <form id="addClassForm" style="display:flex;gap:8px;flex-wrap:wrap; align-items:flex-end;">
+                    <input type="text" id="className" placeholder="Class (e.g., 8)" required>
+                    <select id="classBoard" required>
+                        <option value="">Select Board</option>
+                    </select>
+                    <button type="submit">Add</button>
+                    <button type="button" id="bulkAddClasses" style="background:#536dfe; color:white; padding:6px 14px; border:none; border-radius:6px; cursor:pointer;">Add Classes 1-12</button>
+                </form>
+                <div id="classMsg"></div>
+                <p style="color:#888; font-size:13px; margin-top:8px;">Tip: Use "Add Classes 1-12" to quickly create all grades for a board.</p>
+            </div>
+
+            <!-- Subjects -->
+            <div class="dashboard-card">
+                <h2>📖 Subjects</h2>
+                <div id="subjectsList" style="margin-bottom: 15px;"></div>
+                <form id="addSubjectForm" style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input type="text" id="subjectName" placeholder="Subject name" required>
+                    <select id="subjectBoard" required>
+                        <option value="">Select Board</option>
+                    </select>
+                    <select id="subjectClass" required>
+                        <option value="">Select Class</option>
+                    </select>
+                    <button type="submit">Add</button>
+                </form>
+                <div id="subjectMsg"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+const user = getCurrentUser();
+if (!user || user.role !== 'admin') {
+  window.location.href = '../login/admin-login.html';
+}
+
+let boards = [];
+let classes = [];
+
+async function loadBoards() {
+  const data = await api.get('/master/boards');
+  boards = data.boards;
+  renderList('boardsList', boards, b => `<span>${b.name}</span> <button onclick="deleteMaster('/master/boards/', ${b.id})">✕</button>`, 'board');
+  // populate board selects
+  const selSchool = document.getElementById('schoolBoard');
+  const selClass = document.getElementById('classBoard');
+  const selSubjectBoard = document.getElementById('subjectBoard');
+  [selSchool, selClass, selSubjectBoard].forEach(sel => {
+    sel.innerHTML = '<option value="">Select Board</option>';
+    boards.forEach(b => { sel.innerHTML += `<option value="${b.id}">${b.name}</option>`; });
+  });
+}
+
+async function loadSchools() {
+  const data = await api.get('/master/schools');
+  renderList('schoolsList', data.schools, s => `<span>${s.name} (${s.board_name || '-'})</span> <button onclick="deleteMaster('/master/schools/', ${s.id})">✕</button>`, 'school');
+}
+
+async function loadClasses() {
+  const data = await api.get('/master/classes');
+  classes = data.classes;
+  renderList('classesList', classes, c => `<span>${c.name} (${c.board_name || '-'})</span> <button onclick="deleteMaster('/master/classes/', ${c.id})">✕</button>`, 'class');
+  const sel = document.getElementById('subjectClass');
+  sel.innerHTML = '<option value="">Select Class</option>';
+  classes.forEach(c => { sel.innerHTML += `<option value="${c.id}">${c.name}</option>`; });
+}
+
+async function loadSubjects() {
+  const data = await api.get('/master/subjects');
+  renderList('subjectsList', data.subjects, s => `<span>${s.name} (${s.board_name || '-'}/${s.class_name || '-'})</span> <button onclick="deleteMaster('/master/subjects/', ${s.id})">✕</button>`, 'subject');
+}
+
+function renderList(id, items, itemHtml, type) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  if (items.length === 0) { el.innerHTML = '<em>None</em>'; return; }
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px;border-bottom:1px solid #eee;';
+    div.innerHTML = itemHtml(item);
+    el.appendChild(div);
+  });
+}
+
+async function deleteMaster(endpoint, id) {
+  if (!confirm('Delete this item?')) return;
+  try {
+    await api.delete(endpoint + id);
+    showToast('Deleted.');
+    if (endpoint.includes('boards')) loadBoards();
+    if (endpoint.includes('schools')) loadSchools();
+    if (endpoint.includes('classes')) loadClasses();
+    if (endpoint.includes('subjects')) loadSubjects();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// Form handlers
+document.getElementById('addBoardForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await api.post('/master/boards', { name: document.getElementById('boardName').value });
+    showToast('Board added.');
+    loadBoards();
+  } catch (err) {
+    document.getElementById('boardMsg').textContent = err.message;
+    document.getElementById('boardMsg').style.color = '#e74c3c';
+  }
+};
+
+document.getElementById('addSchoolForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await api.post('/master/schools', {
+      name: document.getElementById('schoolName').value,
+      board_id: document.getElementById('schoolBoard').value
+    });
+    showToast('School added.');
+    loadSchools();
+  } catch (err) {
+    document.getElementById('schoolMsg').textContent = err.message;
+    document.getElementById('schoolMsg').style.color = '#e74c3c';
+  }
+};
+
+document.getElementById('addClassForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await api.post('/master/classes', {
+      name: document.getElementById('className').value,
+      board_id: document.getElementById('classBoard').value
+    });
+    showToast('Class added.');
+    loadClasses();
+  } catch (err) {
+    document.getElementById('classMsg').textContent = err.message;
+    document.getElementById('classMsg').style.color = '#e74c3c';
+  }
+};
+
+// Bulk add classes 1-12 for selected board
+document.getElementById('bulkAddClasses').onclick = async () => {
+  const boardId = document.getElementById('classBoard').value;
+  if (!boardId) {
+    document.getElementById('classMsg').textContent = 'Please select a board first.';
+    document.getElementById('classMsg').style.color = '#e74c3c';
+    return;
+  }
+  try {
+    let added = 0;
+    for (let i = 1; i <= 12; i++) {
+      try {
+        await api.post('/master/classes', { name: String(i), board_id: boardId });
+        added++;
+      } catch (err) {
+        // class may already exist for this board; skip
+      }
+    }
+    showToast(`Added ${added} class(es) for the selected board.`);
+    loadClasses();
+    document.getElementById('classMsg').textContent = '';
+  } catch (err) {
+    document.getElementById('classMsg').textContent = err.message;
+    document.getElementById('classMsg').style.color = '#e74c3c';
+  }
+};
+
+document.getElementById('addSubjectForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await api.post('/master/subjects', {
+      name: document.getElementById('subjectName').value,
+      board_id: document.getElementById('subjectBoard').value,
+      class_id: document.getElementById('subjectClass').value
+    });
+    showToast('Subject added.');
+    loadSubjects();
+  } catch (err) {
+    document.getElementById('subjectMsg').textContent = err.message;
+    document.getElementById('subjectMsg').style.color = '#e74c3c';
+  }
+};
+
+loadBoards();
+loadSchools();
+loadClasses();
+loadSubjects();
+</script>
+
+</body>
+</html>

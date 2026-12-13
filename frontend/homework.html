@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homework - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <h1 style="margin-bottom: 20px;">📝 Homework</h1>
+
+        <!-- Teacher: Assign Homework -->
+        <div id="teacherHWForm" style="background: white; padding: 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.07); display: none;">
+            <h2>Assign Homework</h2>
+            <form id="assignHWForm">
+                <div class="form-grid">
+                    <div>
+                        <label>Title</label>
+                        <input type="text" id="hwTitle" placeholder="e.g., Exercise 5.1" required>
+                    </div>
+                    <div>
+                        <label>Subject</label>
+                        <select id="hwSubject" required>
+                            <option value="">Select Subject</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Grade</label>
+                        <select id="hwGrade" required>
+                            <option value="">Select Grade</option>
+                            <option value="8">Grade 8</option>
+                            <option value="9">Grade 9</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Page No.</label>
+                        <input type="text" id="hwPgNo" placeholder="e.g., 45">
+                    </div>
+                    <div>
+                        <label>Due Date</label>
+                        <input type="date" id="hwDueDate" required>
+                    </div>
+                    <div style="grid-column: 1 / -1;">
+                        <label>Description</label>
+                        <textarea id="hwDesc" rows="3" placeholder="Homework instructions"></textarea>
+                    </div>
+                </div>
+                <button type="submit">Assign Homework</button>
+            </form>
+            <div id="hwMessage"></div>
+        </div>
+
+        <!-- Student: My Homework List -->
+        <h2 id="hwListTitle">Homework List</h2>
+        <table id="hwTable">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Subject</th>
+                    <th>Grade</th>
+                    <th>Page No.</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="hwBody">
+                <tr><td colspan="7" style="text-align:center;">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+const user = getCurrentUser();
+const role = user ? user.role : null;
+const teacherForm = document.getElementById('teacherHWForm');
+
+if (role === 'teacher') {
+  teacherForm.style.display = 'block';
+  document.getElementById('hwListTitle').textContent = 'Homework Submissions';
+  loadSubjects();
+  document.getElementById('hwDueDate').valueAsDate = new Date();
+}
+
+async function loadSubjects() {
+  try {
+    const data = await api.get('/master/subjects');
+    const sel = document.getElementById('hwSubject');
+    data.subjects.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s.id;
+      o.textContent = s.name;
+      sel.appendChild(o);
+    });
+  } catch (e) {}
+}
+
+async function loadHomework() {
+  try {
+    let data;
+    if (role === 'teacher') {
+      const profile = getCurrentProfile();
+      data = await api.get('/students/homework/submissions' + (profile ? `?class_id=${profile.assigned_classes ? '' : ''}` : ''));
+      // Simpler: fetch all submissions for teacher
+      data = await api.get('/students/homework/submissions');
+    } else {
+      data = await api.get('/students/homework/my');
+    }
+    const body = document.getElementById('hwBody');
+    body.innerHTML = '';
+    const items = role === 'teacher' ? data.submissions : data.homework;
+    if (items.length === 0) {
+      body.innerHTML = '<tr><td colspan="5" style="text-align:center;">No homework found.</td></tr>';
+      return;
+    }
+    items.forEach(h => {
+      const statusClass = `badge-${h.status}`;
+      let action = '';
+      if (role === 'student') {
+        action = `<button onclick="updateHWStatus(${h.id}, 'submitted')" class="btn-small">Mark Submitted</button>`;
+      }
+      body.innerHTML += `
+        <tr>
+          <td>${h.title}</td>
+          <td>${h.subject_name || '-'}</td>
+          <td>${h.class_name || '-'}</td>
+          <td>${h.pg_no || '-'}</td>
+          <td>${formatDate(h.due_date)}</td>
+          <td><span class="badge ${statusClass}">${h.status}</span></td>
+          <td>${action}</td>
+        </tr>
+      `;
+    });
+  } catch (err) {
+    document.getElementById('hwBody').innerHTML = `<tr><td colspan="5" style="color:red;">${err.message}</td></tr>`;
+  }
+}
+
+async function updateHWStatus(id, status) {
+  try {
+    await api.put(`/students/homework/${id}`, { status });
+    showToast('Homework status updated!');
+    loadHomework();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// Teacher assigns homework
+if (document.getElementById('assignHWForm')) {
+  document.getElementById('assignHWForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('hwMessage');
+    msg.textContent = '';
+    try {
+      const profile = getCurrentProfile();
+      const grade = document.getElementById('hwGrade').value;
+
+      // Map selected grade to class_id (find class by name and board)
+      let classId = null;
+      if (grade && profile?.board_id) {
+        const classesRes = await api.get('/master/classes');
+        const cls = classesRes.classes.find(c => c.name === grade && c.board_id === profile.board_id);
+        if (cls) classId = cls.id;
+      }
+
+      await api.post('/students/homework', {
+        subject_id: document.getElementById('hwSubject').value,
+        title: document.getElementById('hwTitle').value,
+        description: document.getElementById('hwDesc').value,
+        due_date: document.getElementById('hwDueDate').value,
+        pg_no: document.getElementById('hwPgNo').value || null,
+        class_id: classId,
+        board_id: profile?.board_id || null
+      });
+      showToast('Homework assigned!');
+      loadHomework();
+      document.getElementById('assignHWForm').reset();
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.style.color = '#e74c3c';
+    }
+  });
+}
+
+loadHomework();
+
+// Small button style injected
+const style = document.createElement('style');
+style.textContent = '.btn-small{padding:6px 12px;font-size:12px;}';
+document.head.appendChild(style);
+</script>
+
+</body>
+</html>

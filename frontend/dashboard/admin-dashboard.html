@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+            <h1>Admin Dashboard 🛡️</h1>
+            <div class="role-badge role-admin">Administrator</div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="dashboard-card">
+                <h2>👥 Manage Users</h2>
+                <p>Add, remove, and give access to students, teachers, parents.</p>
+                <button onclick="window.location.href='../users.html'">Manage Users</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📢 Send Notification</h2>
+                <p>Broadcast to whole tuition, school, board, class or individuals.</p>
+                <button onclick="window.location.href='../notifications.html'">Send Notification</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📊 Statistics</h2>
+                <p>View tuition-wide stats and user counts.</p>
+                <button onclick="loadStats()">View Stats</button>
+            </div>
+        </div>
+
+        <div id="statsSection" style="margin-top: 30px; display: none;">
+            <h3>Tuition Statistics</h3>
+            <div id="statsContent" style="background: white; padding: 20px; border-radius: 10px;"></div>
+        </div>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+async function loadStats() {
+  try {
+    const data = await api.get('/users/stats');
+    document.getElementById('statsSection').style.display = 'block';
+    document.getElementById('statsContent').innerHTML = `
+      <p><strong>Students:</strong> ${data.stats.totalStudents}</p>
+      <p><strong>Teachers:</strong> ${data.stats.totalTeachers}</p>
+      <p><strong>Parents:</strong> ${data.stats.totalParents}</p>
+      <p><strong>Admins:</strong> ${data.stats.totalAdmins}</p>
+      <p><strong>Inactive:</strong> ${data.stats.totalInactive}</p>
+    `;
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function loadProfile() {
+  const user = getCurrentUser();
+  if (!user || user.role !== 'admin') { window.location.href = '../login/admin-login.html'; return; }
+  document.querySelector('.role-badge').textContent = `Admin - ${user.name}`;
+}
+loadProfile();
+</script>
+
+</body>
+</html>

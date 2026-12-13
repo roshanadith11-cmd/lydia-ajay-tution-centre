@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doubts - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <h1 style="margin-bottom: 20px;">❓ Doubts</h1>
+
+        <!-- Student: Submit Doubt -->
+        <div id="studentDoubtForm" style="background: white; padding: 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.07); display: none;">
+            <h2>Submit Your Doubt</h2>
+            <p style="margin-bottom: 15px; color:#666;">Your teacher will be notified and resolve it.</p>
+            <form id="submitDoubtForm">
+                <div class="form-grid">
+                    <div>
+                        <label>Subject</label>
+                        <input type="text" id="doubtSubject" placeholder="e.g., Mathematics" required>
+                    </div>
+                    <div>
+                        <label>Topic</label>
+                        <input type="text" id="doubtTopic" placeholder="e.g., Algebra" required>
+                    </div>
+                </div>
+                <label>Question</label>
+                <textarea id="doubtQuestion" rows="4" placeholder="Write your question here..." required></textarea>
+                <button type="submit">Submit Doubt</button>
+            </form>
+            <div id="doubtMessage"></div>
+        </div>
+
+        <!-- Teacher: View Doubts -->
+        <div id="teacherDoubtsList" style="display: none;">
+            <h2>Student Doubts</h2>
+            <table id="doubtsTable">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Subject</th>
+                        <th>Topic</th>
+                        <th>Question</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="doubtsBody">
+                    <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Student: My Doubts -->
+        <div id="studentDoubtsList" style="display: none;">
+            <h2>My Doubts</h2>
+            <table id="myDoubtsTable">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Topic</th>
+                        <th>Question</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="myDoubtsBody">
+                    <tr><td colspan="5" style="text-align:center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+const user = getCurrentUser();
+const role = user ? user.role : null;
+
+if (role === 'student') {
+  document.getElementById('studentDoubtForm').style.display = 'block';
+  document.getElementById('studentDoubtsList').style.display = 'block';
+  loadMyDoubts();
+} else if (role === 'teacher') {
+  document.getElementById('teacherDoubtsList').style.display = 'block';
+  loadTeacherDoubts();
+}
+
+// Student submits doubt
+if (document.getElementById('submitDoubtForm')) {
+  document.getElementById('submitDoubtForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('doubtMessage');
+    msg.textContent = '';
+    try {
+      await api.post('/students/doubts', {
+        subject: document.getElementById('doubtSubject').value,
+        topic: document.getElementById('doubtTopic').value,
+        question: document.getElementById('doubtQuestion').value
+      });
+      showToast('Doubt submitted! Teacher notified.');
+      loadMyDoubts();
+      document.getElementById('submitDoubtForm').reset();
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.style.color = '#e74c3c';
+    }
+  });
+}
+
+async function loadMyDoubts() {
+  try {
+    const data = await api.get('/students/doubts');
+    const body = document.getElementById('myDoubtsBody');
+    body.innerHTML = '';
+    if (data.doubts.length === 0) {
+      body.innerHTML = '<tr><td colspan="5" style="text-align:center;">No doubts submitted.</td></tr>';
+      return;
+    }
+    data.doubts.forEach(d => {
+      body.innerHTML += `
+        <tr>
+          <td>${d.subject}</td>
+          <td>${d.topic}</td>
+          <td>${d.question}</td>
+          <td><span class="badge badge-${d.status}">${d.status}</span></td>
+          <td>${formatDate(d.created_at)}</td>
+        </tr>
+      `;
+    });
+  } catch (err) {
+    document.getElementById('myDoubtsBody').innerHTML = `<tr><td colspan="5" style="color:red;">${err.message}</td></tr>`;
+  }
+}
+
+async function loadTeacherDoubts() {
+  try {
+    const data = await api.get('/students/doubts');
+    const body = document.getElementById('doubtsBody');
+    body.innerHTML = '';
+    if (data.doubts.length === 0) {
+      body.innerHTML = '<tr><td colspan="6" style="text-align:center;">No doubts found.</td></tr>';
+      return;
+    }
+    data.doubts.forEach(d => {
+      body.innerHTML += `
+        <tr>
+          <td>${d.student_name}</td>
+          <td>${d.subject}</td>
+          <td>${d.topic}</td>
+          <td>${d.question}</td>
+          <td><span class="badge badge-${d.status}">${d.status}</span></td>
+          <td>
+            ${d.status === 'pending' ? `<button onclick="resolveDoubt(${d.id})" class="btn-small">Resolve</button>` : 'Resolved'}
+          </td>
+        </tr>
+      `;
+    });
+  } catch (err) {
+    document.getElementById('doubtsBody').innerHTML = `<tr><td colspan="6" style="color:red;">${err.message}</td></tr>`;
+  }
+}
+
+async function resolveDoubt(id) {
+  if (!confirm('Mark this doubt as resolved?')) return;
+  try {
+    await api.put(`/students/doubts/${id}/resolve`);
+    showToast('Doubt marked as resolved!');
+    loadTeacherDoubts();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+const style = document.createElement('style');
+style.textContent = '.btn-small{padding:6px 12px;font-size:12px;}';
+document.head.appendChild(style);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="/assets/trial.jpg" type="image/x-icon">
+</head>
+
+<body>
+
+    <header>
+        <img src="/assets/trial.jpg" alt="Lydia Tuition Portal"  style="width: 100px; height: 100px; border-radius: 50%;">
+        <div class="logo">Lydia Tuition Portal</div>
+        <p>Learn • Grow • Achieve</p>
+        <img src="" alt="">
+    </header>
+
+    <main>
+        <section class="welcome">
+            <h1>Welcome to Lydiajay Tuition Portal!</h1>
+            <p>Your learning journey starts here.</p>
+            <p>Connect with your teachers, track your progress
+               and stay updated every day.</p>
+        </section>
+
+        <section class="portals">
+
+            <div class="portal-card student">
+                <div class="icon">🎓</div>
+                <h2>Student Portal</h2>
+                <p>View lessons, submit daily inputs,
+                   homework and doubts.</p>
+                <button onclick="openPortal('student')">
+                    Student Login
+                </button>
+            </div>
+
+            <div class="portal-card teacher">
+                <div class="icon">👩‍🏫</div>
+                <h2>Teacher Portal</h2>
+                <p>Update lessons, track student progress
+                   and manage daily activities.</p>
+                <button onclick="openPortal('teacher')">
+                    Teacher Login
+                </button>
+            </div>
+
+            <div class="portal-card parent">
+                <div class="icon">👨‍👩‍👧</div>
+                <h2>Parent Portal</h2>
+                <p>Monitor learning progress and
+                   communicate with teachers.</p>
+                <button onclick="openPortal('parent')">
+                    Parent Login
+                </button>
+            </div>
+
+        </section>
+    </main>
+
+    <footer>
+        <p>© 2026 Lydia Tuition Portal | All Rights Reserved</p>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

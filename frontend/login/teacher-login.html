@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Login - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-icon">👩‍🏫</div>
+        <h1>Teacher Login</h1>
+        <p>Welcome back, Teacher!</p>
+
+        <form id="teacherLoginForm">
+            <label>Teacher Name</label>
+            <input type="text" id="teacherName" placeholder="Enter your full name" required>
+
+            <label>Date of Birth (your password)</label>
+            <input type="date" id="teacherDob" required>
+
+            <div id="loginMessage"></div>
+
+            <button type="submit">Login</button>
+        </form>
+
+        <p class="back-link"><a href="../../index.html">← Back to Home</a></p>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+document.getElementById('teacherLoginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('loginMessage');
+    msg.textContent = '';
+    msg.style.color = '#e74c3c';
+
+    try {
+        const data = await login('teacher', {
+            identifier: document.getElementById('teacherName').value.trim(),
+            dob: document.getElementById('teacherDob').value
+        });
+        showToast('Login successful!');
+        setTimeout(() => {
+            window.location.href = '../dashboard/teacher-dashboard.html';
+        }, 800);
+    } catch (err) {
+        msg.textContent = err.message;
+    }
+});
+</script>
+
+</body>
+</html>

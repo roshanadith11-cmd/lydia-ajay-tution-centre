@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Requirements - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <h1 style="margin-bottom: 20px;">👨‍👩‍👧 Parent Focus Requirements</h1>
+
+        <!-- Parent: Add Requirement -->
+        <div id="parentReqForm" style="background: white; padding: 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.07); display: none;">
+            <h2>Request Focus Area</h2>
+            <p style="margin-bottom: 15px; color:#666;">All teachers who teach your child will be notified.</p>
+            <form id="addReqForm">
+                <div class="form-grid">
+                    <div>
+                        <label>Child's Name</label>
+                        <input type="text" id="reqChildName" placeholder="Child's full name" required>
+                    </div>
+                    <div>
+                        <label>Subject</label>
+                        <input type="text" id="reqSubject" placeholder="e.g., Mathematics" required>
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div>
+                        <label>Topic</label>
+                        <input type="text" id="reqTopic" placeholder="e.g., Algebra" required>
+                    </div>
+                </div>
+                <label>Focus Area / Portion</label>
+                <textarea id="reqFocus" rows="3" placeholder="Describe what needs focus..." required></textarea>
+                <button type="submit">Send Requirement</button>
+            </form>
+            <div id="reqMessage"></div>
+        </div>
+
+        <!-- Teacher: View Requirements -->
+        <div id="teacherReqList" style="display: none;">
+            <h2>Parent Requirements (Active)</h2>
+            <table id="reqTable">
+                <thead>
+                    <tr>
+                        <th>Parent</th>
+                        <th>Student</th>
+                        <th>Subject</th>
+                        <th>Topic</th>
+                        <th>Focus Area</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="reqBody">
+                    <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+const user = getCurrentUser();
+const role = user ? user.role : null;
+
+if (role === 'parent') {
+  document.getElementById('parentReqForm').style.display = 'block';
+} else if (role === 'teacher') {
+  document.getElementById('teacherReqList').style.display = 'block';
+  loadRequirements();
+}
+
+// Parent adds requirement
+if (document.getElementById('addReqForm')) {
+  document.getElementById('addReqForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('reqMessage');
+    msg.textContent = '';
+    try {
+      // Find student by name
+      const users = await api.get('/users/');
+      const student = users.users.find(u => u.role === 'student' && u.name.toLowerCase() === document.getElementById('reqChildName').value.toLowerCase());
+      if (!student) throw new Error('Child not found in tuition records.');
+
+      await api.post('/students/requirements', {
+        student_id: student.id,
+        subject: document.getElementById('reqSubject').value,
+        topic: document.getElementById('reqTopic').value,
+        focus_area: document.getElementById('reqFocus').value
+      });
+      showToast('Requirement sent! Teachers notified.');
+      document.getElementById('addReqForm').reset();
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.style.color = '#e74c3c';
+    }
+  });
+}
+
+async function loadRequirements() {
+  try {
+    const data = await api.get('/students/requirements');
+    const body = document.getElementById('reqBody');
+    body.innerHTML = '';
+    if (data.requirements.length === 0) {
+      body.innerHTML = '<tr><td colspan="6" style="text-align:center;">No active requirements.</td></tr>';
+      return;
+    }
+    data.requirements.forEach(r => {
+      body.innerHTML += `
+        <tr>
+          <td>${r.parent_name}</td>
+          <td>${r.student_name}</td>
+          <td>${r.subject}</td>
+          <td>${r.topic}</td>
+          <td>${r.focus_area}</td>
+          <td>${formatDate(r.created_at)}</td>
+        </tr>
+      `;
+    });
+  } catch (err) {
+    document.getElementById('reqBody').innerHTML = `<tr><td colspan="6" style="color:red;">${err.message}</td></tr>`;
+  }
+}
+</script>
+
+</body>
+</html>

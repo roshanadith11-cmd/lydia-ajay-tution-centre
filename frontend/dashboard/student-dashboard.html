@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+            <h1>Student Dashboard 👋</h1>
+            <div class="role-badge role-student">Student</div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="dashboard-card">
+                <h2>📚 Today's Topics</h2>
+                <p>View topics covered by your teachers today.</p>
+                <button onclick="window.location.href='../topics.html'">View Topics</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📝 My Homework</h2>
+                <p>View and update homework completion status.</p>
+                <button onclick="window.location.href='../homework.html'">View Homework</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>❓ Submit Doubt</h2>
+                <p>Ask your teachers questions. They'll be notified.</p>
+                <button onclick="window.location.href='../doubts.html'">Ask Doubt</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📈 Learning Progress</h2>
+                <p>Review your scores and learning progress.</p>
+                <button onclick="window.location.href='../progress.html'">View Progress</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📢 Notifications</h2>
+                <p>Receive announcements from teachers and admin.</p>
+                <button onclick="window.location.href='../notifications.html'">View Notifications</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+async function loadProfile() {
+  const user = getCurrentUser();
+  const profile = getCurrentProfile();
+  if (!user) { window.location.href = '../login/student-login.html'; return; }
+  document.querySelector('.role-badge').textContent = `Student - ${user.name}`;
+}
+loadProfile();
+</script>
+
+</body>
+</html>

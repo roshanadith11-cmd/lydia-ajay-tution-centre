@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Login - Lydia Tuition Portal</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <div class="login-card">
+
+            <div class="login-icon">🎓</div>
+
+            <h1>Student Login</h1>
+
+            <p>Welcome back! Continue your learning journey.</p>
+
+            <form id="studentLoginForm" onsubmit="studentLogin(event)">
+
+               <input type="text" id="studentId" placeholder="Enter Student ID" required>
+
+<input type="password" id="studentPassword" placeholder="Enter Password" required>
+
+<p id="loginMessage"></p>
+
+<button type="submit">Login</button>
+
+            </form>
+
+            <p id="loginMessage"></p>
+
+            <a href="index.html" class="back-link">
+                ← Back to Home
+            </a>
+
+        </div>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

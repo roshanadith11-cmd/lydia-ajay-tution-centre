@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Records</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header>
+    <h1>Lydia Tuition Portal</h1>
+    <p>Teacher - Student Records</p>
+</header>
+
+<div class="login-container">
+    <div class="login-card">
+
+        <h2>Daily Learning Submissions</h2>
+
+        <div id="learningRecords"></div>
+
+        <hr>
+
+        <h2>Homework Status</h2>
+
+        <div id="homeworkRecords"></div>
+
+        <br>
+
+        <a href="teacher-dashboard.html">
+            Back to Teacher Dashboard
+        </a>
+
+    </div>
+</div>
+
+<script>
+
+function displayRecords() {
+
+    const records = JSON.parse(
+        localStorage.getItem("learningInputs") || "[]"
+    );
+
+    const container = document.getElementById("learningRecords");
+
+    container.innerHTML = "";
+
+    if (records.length === 0) {
+        container.textContent = "No student submissions yet.";
+    }
+
+    records.slice().reverse().forEach(function(record) {
+
+        const card = document.createElement("div");
+        card.className = "dashboard-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = record.studentId + " - " + record.subject;
+
+        card.appendChild(heading);
+
+        const details = [
+            "Topic: " + record.topic,
+            "Learning: " + record.learning,
+            "Understanding: " + record.understanding,
+            "Difficulties: " + (record.difficulty || "None"),
+            "Date: " + record.date
+        ];
+
+        details.forEach(function(detail) {
+            const p = document.createElement("p");
+            p.textContent = detail;
+            card.appendChild(p);
+        });
+
+        container.appendChild(card);
+
+    });
+
+
+    // Display homework status
+
+    const homework = JSON.parse(
+        localStorage.getItem("homeworkList") || "[]"
+    );
+
+    const homeworkContainer =
+        document.getElementById("homeworkRecords");
+
+    homeworkContainer.innerHTML = "";
+
+    if (homework.length === 0) {
+        homeworkContainer.textContent = "No homework assigned yet.";
+    }
+
+    homework.forEach(function(item) {
+
+        const card = document.createElement("div");
+        card.className = "dashboard-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = item.subject;
+
+        const task = document.createElement("p");
+        task.textContent = "Task: " + item.task;
+
+        const due = document.createElement("p");
+        due.textContent = "Due Date: " + item.dueDate;
+
+        const status = document.createElement("p");
+        status.textContent = "Status: " + item.status;
+
+        card.append(heading, task, due, status);
+
+        homeworkContainer.appendChild(card);
+
+    });
+
+}
+
+displayRecords();
+
+</script>
+
+</body>
+</html>

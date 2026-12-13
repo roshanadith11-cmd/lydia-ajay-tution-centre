@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Today's Topics</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Lydia Tuition Portal</h1>
+        <p>Today's Learning Topics</p>
+    </header>
+
+    <div class="login-container">
+        <div class="login-card">
+
+            <h2>Topics Taught Today</h2>
+
+            <div id="topicsList">
+                Loading topics...
+            </div>
+
+            <br>
+
+            <a href="student-dashboard.html">Back to Dashboard</a>
+
+        </div>
+    </div>
+
+    <script>
+        function displayTopics() {
+
+            const topics = JSON.parse(
+                localStorage.getItem("tuitionTopics") || "[]"
+            );
+
+            const topicsList = document.getElementById("topicsList");
+
+            if (topics.length === 0) {
+                topicsList.innerHTML = "<p>No topics added yet.</p>";
+                return;
+            }
+
+            topicsList.innerHTML = "";
+
+            topics.forEach(function(topic) {
+
+                topicsList.innerHTML += `
+                    <div class="dashboard-card">
+                        <h3>${topic.subject}</h3>
+                        <p><b>Chapter:</b> ${topic.chapter}</p>
+                        <p><b>Topic:</b> ${topic.topic}</p>
+                        <p><b>Date:</b> ${topic.date}</p>
+                    </div>
+                `;
+
+            });
+        }
+
+        displayTopics();
+    </script>
+
+</body>
+</html>

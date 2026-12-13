@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parent Login - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-icon">👨‍👩‍👧</div>
+        <h1>Parent Login</h1>
+        <p>Monitor your child's learning progress.</p>
+
+        <form id="parentLoginForm">
+            <label>Parent Name</label>
+            <input type="text" id="parentName" placeholder="Enter your full name" required>
+
+            <label>Child's Name</label>
+            <input type="text" id="childName" placeholder="Enter your child's full name" required>
+            <small style="color:#888;">Must match the child registered in the tuition.</small>
+
+            <label>Child's Date of Birth (your password)</label>
+            <input type="date" id="childDob" required>
+            <small style="color:#888;">Use your child's date of birth as the login password.</small>
+
+            <div id="loginMessage"></div>
+
+            <button type="submit">Login</button>
+        </form>
+
+        <p class="back-link"><a href="../../index.html">← Back to Home</a></p>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+document.getElementById('parentLoginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('loginMessage');
+    msg.textContent = '';
+    msg.style.color = '#e74c3c';
+
+    try {
+        const data = await login('parent', {
+            identifier: document.getElementById('parentName').value.trim(),
+            dob: document.getElementById('childDob').value
+        });
+        showToast('Login successful!');
+        setTimeout(() => {
+            window.location.href = '../dashboard/parent-dashboard.html';
+        }, 800);
+    } catch (err) {
+        msg.textContent = err.message;
+    }
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parent Dashboard - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+            <h1>Parent Dashboard 👨‍👩‍👧</h1>
+            <div class="role-badge role-parent">Parent</div>
+        </div>
+
+        <!-- Child Info Card -->
+        <div class="dashboard-card" id="childInfoCard">
+            <h2>👶 My Child</h2>
+            <p id="childName"></p>
+            <p id="childDob"></p>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="dashboard-card">
+                <h2>📚 Topics Covered Today</h2>
+                <p>See what topics your child learned today.</p>
+                <button onclick="window.location.href='../topics.html'">View Topics</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📈 Child's Learning Progress</h2>
+                <p>Track scores and teacher remarks.</p>
+                <button onclick="window.location.href='../progress.html'">View Progress</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📝 Focus Requirements</h2>
+                <p>Request teachers to focus on specific portions for your child.</p>
+                <button onclick="window.location.href='../requirements.html'">Add Requirement</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📢 Notifications</h2>
+                <p>Receive messages from teachers and admin.</p>
+                <button onclick="window.location.href='../notifications.html'">View Notifications</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+async function loadProfile() {
+  const user = getCurrentUser();
+  if (!user || user.role !== 'parent') { window.location.href = '../login/parent-login.html'; return; }
+  document.querySelector('.role-badge').textContent = `Parent - ${user.name}`;
+}
+
+async function loadChildInfo() {
+  try {
+    const data = await api.get(`/users/${getCurrentUser().id}`);
+    const profile = data.profile || {};
+    document.getElementById('childName').textContent = `Child's Name: ${profile.child_name || 'Not set'}`;
+    document.getElementById('childDob').textContent = `Child's Date of Birth: ${profile.child_dob || 'Not set'}`;
+  } catch (err) {
+    console.error('Failed to load child info:', err);
+  }
+}
+
+loadProfile();
+loadChildInfo();
+</script>
+
+</body>
+</html>

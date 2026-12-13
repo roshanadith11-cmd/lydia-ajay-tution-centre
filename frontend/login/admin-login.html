@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-icon">🛡️</div>
+        <h1>Admin Login</h1>
+        <p>Administrator access only.</p>
+
+        <form id="adminLoginForm">
+            <label>Admin Name or Email</label>
+            <input type="text" id="adminIdentifier" placeholder="Enter name or email" required>
+
+            <label>Date of Birth (your password)</label>
+            <input type="date" id="adminDob" required>
+
+            <div id="loginMessage"></div>
+
+            <button type="submit">Login</button>
+        </form>
+
+        <p class="back-link"><a href="../../index.html">← Back to Home</a></p>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('loginMessage');
+    msg.textContent = '';
+    msg.style.color = '#e74c3c';
+
+    try {
+        const data = await login('admin', {
+            identifier: document.getElementById('adminIdentifier').value.trim(),
+            dob: document.getElementById('adminDob').value
+        });
+        showToast('Admin login successful!');
+        setTimeout(() => {
+            window.location.href = '../dashboard/admin-dashboard.html';
+        }, 800);
+    } catch (err) {
+        msg.textContent = err.message;
+    }
+});
+</script>
+
+</body>
+</html>

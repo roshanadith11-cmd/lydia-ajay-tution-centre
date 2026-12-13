@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Topics - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <h1 style="margin-bottom: 20px;">📚 Topics Covered</h1>
+
+        <!-- Teacher: Save Topic Form -->
+        <div id="teacherTopicForm" style="background: white; padding: 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.07); display: none;">
+            <h2>Save Today's Topic</h2>
+            <form id="saveTopicForm">
+                <div class="form-grid">
+                    <div>
+                        <label>Subject</label>
+                        <select id="topicSubject" required>
+                            <option value="">Select Subject</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Grade</label>
+                        <select id="topicGrade" required>
+                            <option value="">Select Grade</option>
+                            <option value="8">Grade 8</option>
+                            <option value="9">Grade 9</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Page No.</label>
+                        <input type="text" id="topicPgNo" placeholder="e.g., 45">
+                    </div>
+                    <div>
+                        <label>Topic Name</label>
+                        <input type="text" id="topicName" placeholder="e.g., Quadratic Equations" required>
+                    </div>
+                    <div>
+                        <label>Date</label>
+                        <input type="date" id="topicDate" required>
+                    </div>
+                    <div style="grid-column: 1 / -1;">
+                        <label>Description</label>
+                        <textarea id="topicDesc" rows="3" placeholder="Brief description of what was covered"></textarea>
+                    </div>
+                </div>
+                <button type="submit">Save Topic & Notify Students</button>
+            </form>
+            <div id="topicMessage"></div>
+        </div>
+
+        <!-- Topics List -->
+        <h2>Topics List</h2>
+        <table id="topicsTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Topic</th>
+                    <th>Subject</th>
+                    <th>Grade</th>
+                    <th>Page No.</th>
+                    <th>Teacher</th>
+                </tr>
+            </thead>
+            <tbody id="topicsBody">
+                <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+const user = getCurrentUser();
+const role = user ? user.role : null;
+const teacherForm = document.getElementById('teacherTopicForm');
+
+// Show teacher form only for teachers
+if (role === 'teacher') {
+  teacherForm.style.display = 'block';
+  loadSubjects();
+  document.getElementById('topicDate').valueAsDate = new Date();
+}
+
+async function loadSubjects() {
+  try {
+    const data = await api.get('/master/subjects');
+    const sel = document.getElementById('topicSubject');
+    data.subjects.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s.id;
+      o.textContent = s.name;
+      sel.appendChild(o);
+    });
+  } catch (e) {}
+}
+
+async function loadTopics() {
+  try {
+    const data = await api.get('/students/topics');
+    const body = document.getElementById('topicsBody');
+    body.innerHTML = '';
+    if (data.topics.length === 0) {
+      body.innerHTML = '<tr><td colspan="5" style="text-align:center;">No topics found.</td></tr>';
+      return;
+    }
+    data.topics.forEach(t => {
+      body.innerHTML += `
+        <tr>
+          <td>${formatDate(t.date)}</td>
+          <td>${t.topic_name}</td>
+          <td>${t.subject_name || '-'}</td>
+          <td>${t.class_name || '-'}</td>
+          <td>${t.pg_no || '-'}</td>
+          <td>${t.teacher_name}</td>
+        </tr>
+      `;
+    });
+  } catch (err) {
+    document.getElementById('topicsBody').innerHTML = `<tr><td colspan="5" style="color:red;">${err.message}</td></tr>`;
+  }
+}
+
+// Teacher saves topic
+if (document.getElementById('saveTopicForm')) {
+  document.getElementById('saveTopicForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('topicMessage');
+    msg.textContent = '';
+    try {
+      const profile = getCurrentProfile();
+      const grade = document.getElementById('topicGrade').value;
+
+      // Map selected grade to class_id (find class by name and board)
+      let classId = null;
+      if (grade && profile?.board_id) {
+        const classesRes = await api.get('/master/classes');
+        const cls = classesRes.classes.find(c => c.name === grade && c.board_id === profile.board_id);
+        if (cls) classId = cls.id;
+      }
+
+      await api.post('/students/topics', {
+        subject_id: document.getElementById('topicSubject').value,
+        topic_name: document.getElementById('topicName').value,
+        description: document.getElementById('topicDesc').value,
+        date: document.getElementById('topicDate').value,
+        pg_no: document.getElementById('topicPgNo').value || null,
+        board_id: profile?.board_id || null,
+        class_id: classId
+      });
+      showToast('Topic saved and students notified!');
+      loadTopics();
+      document.getElementById('saveTopicForm').reset();
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.style.color = '#e74c3c';
+    }
+  });
+}
+
+loadTopics();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Users - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <h1 style="margin-bottom: 20px;">👥 Manage Users</h1>
+
+        <!-- Add User -->
+        <div style="background: white; padding: 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.07);">
+            <h2>Add New User</h2>
+            <form id="addUserForm">
+                <div class="form-grid">
+                    <div>
+                        <label>Full Name</label>
+                        <input type="text" id="uName" required>
+                    </div>
+                    <div>
+                        <label>Role</label>
+                        <select id="uRole" required onchange="toggleGradeFields()">
+                            <option value="student">Student</option>
+                            <option value="teacher">Teacher</option>
+                            <option value="parent">Parent</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Email</label>
+                        <input type="email" id="uEmail">
+                    </div>
+                    <div>
+                        <label>Phone</label>
+                        <input type="text" id="uPhone">
+                    </div>
+                    <div>
+                        <label>Date of Birth (also serves as password)</label>
+                        <input type="date" id="uDob" required>
+                    </div>
+                </div>
+                <label style="color:#888;">Password (auto-set to DOB if left empty)</label>
+                <input type="password" id="uPassword" placeholder="Leave empty to use DOB as password">
+
+                <!-- Student admission details (shown only for students) -->
+                <div id="gradeFields" style="display:none; margin-top:20px; padding-top:20px; border-top:1px solid #eee;">
+                    <h3 style="margin-bottom:15px;">🎓 Student Admission Details</h3>
+                    <div class="form-grid">
+                        <div>
+                            <label>Board</label>
+                            <select id="gBoard">
+                                <option value="">Select Board</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Class / Grade</label>
+                            <select id="gClass">
+                                <option value="">Select Class</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div>
+                            <label>Date of Joining</label>
+                            <input type="date" id="gJoinDate">
+                        </div>
+                    </div>
+                </div>
+
+            <!-- Teacher assigned classes (shown only for teachers) -->
+            <div id="teacherFields" style="display:none; margin-top:20px; padding-top:20px; border-top:1px solid #eee;">
+                <h3 style="margin-bottom:15px;">👩‍🏫 Classes Handled by Teacher</h3>
+                <p style="color:#888; font-size:13px; margin-bottom:10px;">Select one or more classes (grades) this teacher will handle.</p>
+                <div>
+                    <label>Classes / Grades</label>
+                    <select id="tClasses" multiple style="width:100%; min-height:120px;">
+                        <!-- populated by JS -->
+                    </select>
+                </div>
+            </div>
+
+            <!-- Parent child details (shown only for parents) -->
+            <div id="parentFields" style="display:none; margin-top:20px; padding-top:20px; border-top:1px solid #eee;">
+                <h3 style="margin-bottom:15px;">👶 Link Parent to Child</h3>
+                <p style="color:#888; font-size:13px; margin-bottom:10px;">Select the existing student this parent is linked to.</p>
+                <div class="form-grid">
+                    <div>
+                        <label>Select Child (Student)</label>
+                        <select id="pChildStudent" required>
+                            <option value="">Select a student</option>
+                            <!-- populated by JS -->
+                        </select>
+                    </div>
+                </div>
+                <div style="margin-top:10px; padding:10px; background:#f4f7ff; border-radius:6px; font-size:13px; color:#555;">
+                    <strong>Child's details will be auto-filled from the selected student record.</strong><br>
+                    The parent will log in using their name and the <strong>child's date of birth</strong> as the password.
+                </div>
+            </div>
+
+                <button type="submit">Add User</button>
+            </form>
+            <div id="addUserMsg"></div>
+        </div>
+
+        <!-- User List -->
+        <h2>All Users</h2>
+        <table id="usersTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="usersBody">
+                <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
+            </tbody>
+        </table>
+
+        <!-- Student Details Modal (with grades) -->
+        <div id="studentModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; padding:20px;">
+            <div style="background:white; max-width:700px; margin:60px auto; border-radius:12px; padding:25px; box-shadow:0 4px 20px rgba(0,0,0,0.15); max-height:90vh; overflow-y:auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                    <h2 id="modalStudentName">Student Details</h2>
+                    <button onclick="closeStudentModal()" style="background:#e74c3c; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">Close</button>
+                </div>
+                <div id="modalStudentContent" style="color:#555;">
+                    <p style="text-align:center; color:#888;">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+// Show/hide role-specific fields based on selected role
+function toggleGradeFields() {
+  const role = document.getElementById('uRole').value;
+  document.getElementById('gradeFields').style.display = role === 'student' ? 'block' : 'none';
+  document.getElementById('teacherFields').style.display = role === 'teacher' ? 'block' : 'none';
+  document.getElementById('parentFields').style.display = role === 'parent' ? 'block' : 'none';
+}
+toggleGradeFields();
+
+// Load boards, classes, and students for dropdowns
+async function loadAdmissionOptions() {
+  try {
+    // Load boards independently
+    try {
+      const boardsRes = await api.get('/master/boards');
+      const boardSelect = document.getElementById('gBoard');
+      boardSelect.innerHTML = '<option value="">Select Board</option>';
+      (boardsRes.boards || []).forEach(b => {
+        boardSelect.innerHTML += `<option value="${b.id}">${b.name}</option>`;
+      });
+    } catch (e) {
+      console.error('Failed to load boards:', e);
+    }
+
+    // Load classes independently
+    try {
+      const classesRes = await api.get('/master/classes');
+      const classSelect = document.getElementById('gClass');
+      const teacherClassSelect = document.getElementById('tClasses');
+      classSelect.innerHTML = '<option value="">Select Class</option>';
+      teacherClassSelect.innerHTML = '';
+      (classesRes.classes || []).forEach(c => {
+        classSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+        teacherClassSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+      });
+    } catch (e) {
+      console.error('Failed to load classes:', e);
+    }
+
+    // Load students independently (for parent dropdown)
+    try {
+      const usersRes = await api.get('/users/?role=student');
+      const parentStudentSelect = document.getElementById('pChildStudent');
+      parentStudentSelect.innerHTML = '<option value="">Select a student</option>';
+      (usersRes.users || []).forEach(s => {
+        parentStudentSelect.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+      });
+    } catch (e) {
+      console.error('Failed to load students:', e);
+    }
+
+    console.log('Admission options loaded successfully');
+  } catch (err) {
+    console.error('Failed to load admission options:', err);
+    document.getElementById('addUserMsg').textContent = 'Failed to load dropdown options. Please refresh the page.';
+    document.getElementById('addUserMsg').style.color = '#e74c3c';
+  }
+}
+const user = getCurrentUser();
+if (!user || user.role !== 'admin') {
+  window.location.href = '../login/admin-login.html';
+}
+
+// Load boards, classes, and students for dropdowns (after admin check)
+loadAdmissionOptions();
+
+async function loadUsers() {
+  try {
+    const data = await api.get('/users/');
+    const body = document.getElementById('usersBody');
+    body.innerHTML = '';
+    data.users.forEach(u => {
+      body.innerHTML += `
+        <tr>
+          <td>${u.name}</td>
+          <td><span class="role-badge role-${u.role}">${u.role}</span></td>
+          <td>${u.email || '-'}</td>
+          <td><span class="badge ${u.is_active ? 'badge-resolved' : 'badge-pending'}">${u.is_active ? 'Active' : 'Inactive'}</span></td>
+          <td>
+            <button onclick="toggleUser(${u.id}, ${u.is_active})" class="btn-small">${u.is_active ? 'Deactivate' : 'Activate'}</button>
+            <button onclick="deleteUser(${u.id})" class="btn-small" style="background:#e74c3c;">Remove</button>
+            ${u.role === 'student' ? `<button onclick="viewStudentDetails(${u.id})" class="btn-small" style="background:#536dfe;">Details</button>` : ''}
+            ${u.role === 'teacher' ? `<button onclick="viewTeacherDetails(${u.id})" class="btn-small" style="background:#536dfe;">Details</button>` : ''}
+          </td>
+        </tr>
+      `;
+    });
+  } catch (err) {
+    document.getElementById('usersBody').innerHTML = `<tr><td colspan="6" style="color:red;">${err.message}</td></tr>`;
+  }
+}
+
+document.getElementById('addUserForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('addUserMsg');
+  msg.textContent = '';
+  msg.style.color = '#e74c3c';
+  try {
+    const role = document.getElementById('uRole').value;
+    const password = document.getElementById('uPassword').value;
+
+    // Validate required fields
+    const name = document.getElementById('uName').value.trim();
+    const dob = document.getElementById('uDob').value;
+    if (!name || !dob) {
+      throw new Error('Please fill in Full Name and Date of Birth.');
+    }
+
+    // Validate role-specific fields
+    if (role === 'student') {
+      const board = document.getElementById('gBoard').value;
+      const classId = document.getElementById('gClass').value;
+      const joinDate = document.getElementById('gJoinDate').value;
+      if (!board || !classId || !joinDate) {
+        throw new Error('Please fill in Board, Class/Grade, and Date of Joining for the student.');
+      }
+    }
+
+    if (role === 'teacher') {
+      const selected = document.getElementById('tClasses').selectedOptions;
+      if (selected.length === 0) {
+        throw new Error('Please select at least one class/grade for the teacher.');
+      }
+    }
+
+    if (role === 'parent') {
+      const childStudentId = document.getElementById('pChildStudent').value;
+      if (!childStudentId) {
+        throw new Error('Please select a child (student) for the parent.');
+      }
+    }
+
+    const payload = {
+      name: name,
+      role,
+      dob: dob,
+      email: document.getElementById('uEmail').value || null,
+      phone: document.getElementById('uPhone').value || null
+    };
+    if (password) payload.password = password;
+
+    // Include admission details when adding a student
+    if (role === 'student') {
+      payload.board_id = parseInt(document.getElementById('gBoard').value) || null;
+      payload.class_id = parseInt(document.getElementById('gClass').value) || null;
+      payload.date_of_joining = document.getElementById('gJoinDate').value || null;
+    }
+
+    // Include classes handled when adding a teacher
+    if (role === 'teacher') {
+      const selected = Array.from(document.getElementById('tClasses').selectedOptions).map(o => o.value);
+      payload.assigned_classes = selected.map(Number);
+    }
+
+    // Include child details when adding a parent
+    if (role === 'parent') {
+      const childStudentId = document.getElementById('pChildStudent').value;
+      if (!childStudentId) {
+        throw new Error('Please select a child (student) for the parent.');
+      }
+      payload.child_student_id = parseInt(childStudentId);
+    }
+
+    await api.post('/auth/admin/create-user', payload);
+    showToast('User added successfully!');
+    loadUsers();
+    document.getElementById('addUserForm').reset();
+    toggleGradeFields();
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.style.color = '#e74c3c';
+  }
+});
+
+async function toggleUser(id, isActive) {
+  try {
+    await api.put(`/users/${id}`, { is_active: !isActive });
+    showToast(`User ${!isActive ? 'activated' : 'deactivated'}`);
+    loadUsers();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function deleteUser(id) {
+  if (!confirm('Are you sure you want to permanently remove this user?')) return;
+  try {
+    await api.delete(`/users/${id}?hard=true`);
+    showToast('User removed permanently.');
+    loadUsers();
+  } catch (err) {
+    showToast(err.message, 'error');
+    console.error(err);
+  }
+}
+
+async function viewStudentDetails(id) {
+  try {
+    const data = await api.get(`/users/${id}`);
+    const u = data.user;
+    const profile = data.profile || {};
+    const grades = data.grades || [];
+
+    const gradeRows = grades.length
+      ? grades.map(g => `
+          <tr>
+            <td>${g.subject || '-'}</td>
+            <td>${g.exam_type || '-'}</td>
+            <td>${g.marks_obtained !== null ? g.marks_obtained : '-'}</td>
+            <td>${g.max_marks || '-'}</td>
+            <td><strong>${g.grade || '-'}</strong></td>
+            <td>${g.teacher_name || '-'}</td>
+            <td>${g.date ? new Date(g.date).toLocaleDateString() : '-'}</td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="7" style="text-align:center; color:#888;">No grade details yet.</td></tr>';
+
+    document.getElementById('modalStudentName').textContent = `${u.name} (${u.role})`;
+    document.getElementById('modalStudentContent').innerHTML = `
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:20px;">
+        <div>
+          <h4 style="margin-bottom:10px; color:#536dfe;">Basic Info</h4>
+          <p><strong>Name:</strong> ${u.name}</p>
+          <p><strong>Role:</strong> ${u.role}</p>
+          <p><strong>Email:</strong> ${u.email || '-'}</p>
+          <p><strong>Phone:</strong> ${u.phone || '-'}</p>
+          <p><strong>DOB:</strong> ${u.dob || '-'}</p>
+          <p><strong>Status:</strong> ${u.is_active ? 'Active' : 'Inactive'}</p>
+          <p><strong>Serial Code:</strong> ${u.serial_code || '-'}</p>
+        </div>
+        <div>
+          <h4 style="margin-bottom:10px; color:#536dfe;">Student Profile</h4>
+          <p><strong>Roll No:</strong> ${profile.roll_no || '-'}</p>
+          <p><strong>Board:</strong> ${profile.board_name || '-'}</p>
+          <p><strong>School:</strong> ${profile.school_name || '-'}</p>
+          <p><strong>Class:</strong> ${profile.class_name || '-'}</p>
+          <p><strong>Section:</strong> ${profile.section || '-'}</p>
+          <p><strong>Admission Date:</strong> ${profile.admission_date ? new Date(profile.admission_date).toLocaleDateString() : '-'}</p>
+        </div>
+      </div>
+      <h4 style="margin-bottom:10px; color:#536dfe;">Grade Details</h4>
+      <table style="width:100%; border-collapse:collapse;">
+        <thead>
+          <tr style="background:#f4f7ff;">
+            <th style="text-align:left; padding:8px; border:1px solid #ddd;">Subject</th>
+            <th style="text-align:left; padding:8px; border:1px solid #ddd;">Exam Type</th>
+            <th style="text-align:left; padding:8px; border:1px solid #ddd;">Marks</th>
+            <th style="text-align:left; padding:8px; border:1px solid #ddd;">Max Marks</th>
+            <th style="text-align:left; padding:8px; border:1px solid #ddd;">Grade</th>
+            <th style="text-align:left; padding:8px; border:1px solid #ddd;">Teacher</th>
+            <th style="text-align:left; padding:8px; border:1px solid #ddd;">Date</th>
+          </tr>
+        </thead>
+        <tbody>${gradeRows}</tbody>
+      </table>
+    `;
+    document.getElementById('studentModal').style.display = 'block';
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function viewTeacherDetails(id) {
+  try {
+    const data = await api.get(`/users/${id}`);
+    const u = data.user;
+    const profile = data.profile || {};
+
+    // Resolve assigned_classes (stored as JSON array of class ids) to class names
+    let assignedClasses = [];
+    if (profile.assigned_classes) {
+      try {
+        const classIds = typeof profile.assigned_classes === 'string'
+          ? JSON.parse(profile.assigned_classes)
+          : profile.assigned_classes;
+        if (Array.isArray(classIds)) {
+          // Fetch all classes to map ids -> names
+          const classesRes = await api.get('/master/classes');
+          const allClasses = classesRes.classes || [];
+          assignedClasses = classIds
+            .map(cid => {
+              const c = allClasses.find(c => c.id === cid);
+              return c ? c.name : ('Class #' + cid);
+            })
+            .filter(Boolean);
+        }
+      } catch (e) {
+        console.error('Failed to parse assigned_classes', e);
+      }
+    }
+
+    document.getElementById('modalStudentName').textContent = `${u.name} (${u.role})`;
+    document.getElementById('modalStudentContent').innerHTML = `
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:20px;">
+        <div>
+          <h4 style="margin-bottom:10px; color:#536dfe;">Basic Info</h4>
+          <p><strong>Name:</strong> ${u.name}</p>
+          <p><strong>Role:</strong> ${u.role}</p>
+          <p><strong>Email:</strong> ${u.email || '-'}</p>
+          <p><strong>Phone:</strong> ${u.phone || '-'}</p>
+          <p><strong>DOB:</strong> ${u.dob || '-'}</p>
+          <p><strong>Status:</strong> ${u.is_active ? 'Active' : 'Inactive'}</p>
+          <p><strong>Serial Code:</strong> ${u.serial_code || '-'}</p>
+        </div>
+        <div>
+          <h4 style="margin-bottom:10px; color:#536dfe;">Teacher Profile</h4>
+          <p><strong>Employee ID:</strong> ${profile.employee_id || '-'}</p>
+          <p><strong>Qualification:</strong> ${profile.qualification || '-'}</p>
+          <p><strong>Join Date:</strong> ${profile.join_date ? new Date(profile.join_date).toLocaleDateString() : '-'}</p>
+          <p><strong>Classes Handled:</strong> ${assignedClasses.length ? assignedClasses.join(', ') : 'None assigned'}</p>
+        </div>
+      </div>
+    `;
+    document.getElementById('studentModal').style.display = 'block';
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function closeStudentModal() {
+  document.getElementById('studentModal').style.display = 'none';
+}
+
+// Close modal when clicking outside
+document.getElementById('studentModal').addEventListener('click', (e) => {
+  if (e.target.id === 'studentModal') closeStudentModal();
+});
+
+loadUsers();
+</script>
+
+</body>
+</html>

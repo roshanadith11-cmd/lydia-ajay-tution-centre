@@ -1,0 +1,22 @@
+{
+  "name": "lydia-tuition-backend",
+  "version": "1.0.0",
+  "description": "Lydia Tuition Centre - Full Stack Web Application Backend",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
+    "init-db": "node src/config/init-db.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-validator": "^7.0.1",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^10.6.4",
+    "sqlite3": "^6.0.1"
+  }
+}

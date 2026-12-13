@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Dashboard - Lydia Tuition Portal</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">Lydia Tuition Portal</div>
+        <p>Student Learning Dashboard</p>
+    </header>
+
+    <main>
+
+        <section class="welcome">
+            <h1>Welcome, Student! 👋</h1>
+            <p>Let's make today a productive learning day.</p>
+        </section>
+
+        <section class="dashboard-grid">
+
+            <div class="dashboard-card">
+                <h2>📚 Today's Topics</h2>
+                <p>View the topics taught by your teachers today.</p>
+                <button onclick="window.location.href='topics.html'">
+                    View Topics
+                </button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>✍️ Daily Learning Input</h2>
+                <p>Share what you learned today.</p>
+                <button onclick="window.location.href='doubts.html'">
+                     Submit Doubts
+                </button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📝 Homework</h2>
+                <p>Update your homework completion status.</p>
+                <button onclick="window.location.href='homework.html'">
+                     View Homework
+                </button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>❓ Submit Doubts</h2>
+                <p>Ask your teachers questions.</p>
+                <button onclick="showMessage('Doubts')">
+                    Ask Doubt
+                </button>
+            </div>
+
+
+            <div class="dashboard-card">
+                <h2>📅 Learning History</h2>
+                <p>Review your previous learning activities.</p>
+                <button onclick="window.location.href='learning-history.html'">
+                    View Learning History
+                </button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>© 2026 Lydia Tuition Portal</p>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

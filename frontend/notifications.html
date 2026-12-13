@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <h1 style="margin-bottom: 20px;">📢 Notifications</h1>
+
+        <!-- Admin/Teacher: Send Notification -->
+        <div id="sendNotifForm" style="background: white; padding: 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.07); display: none;">
+            <h2>Send Notification</h2>
+            <form id="sendNotif">
+                <div class="form-grid">
+                    <div>
+                        <label>Title</label>
+                        <input type="text" id="notifTitle" placeholder="Notification title" required>
+                    </div>
+                    <div>
+                        <label>Send To</label>
+                        <select id="notifTarget" required>
+                            <option value="all">Whole Tuition</option>
+                            <option value="board">By Board</option>
+                            <option value="school">By School</option>
+                            <option value="class">By Class / Grade</option>
+                            <option value="individual">Specific User</option>
+                        </select>
+                    </div>
+                    <div id="notifTargetValue" style="grid-column: 1 / -1; display: none;">
+                        <label>Target Value (ID or comma-separated IDs)</label>
+                        <input type="text" id="notifTargetValueInput" placeholder="e.g., board ID, or user ID">
+                    </div>
+                </div>
+                <label>Message</label>
+                <textarea id="notifMessage" rows="4" placeholder="Your notification message..." required></textarea>
+                <button type="submit">Send Notification</button>
+            </form>
+            <div id="notifMessageDiv"></div>
+        </div>
+
+        <!-- My Notifications -->
+        <h2>My Notifications</h2>
+        <div style="margin-bottom: 10px;">
+            <span id="unreadBadge" style="background:#e74c3c;color:white;padding:2px 8px;border-radius:10px;font-size:12px;display:none;">0</span>
+        </div>
+        <table id="notifTable">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Message</th>
+                    <th>Sender</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="notifBody">
+                <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+const user = getCurrentUser();
+const role = user ? user.role : null;
+
+if (role === 'admin' || role === 'teacher') {
+  document.getElementById('sendNotifForm').style.display = 'block';
+
+  // Dynamic target value field
+  document.getElementById('notifTarget').addEventListener('change', (e) => {
+    const valField = document.getElementById('notifTargetValue');
+    valField.style.display = (e.target.value === 'individual' || e.target.value === 'board' || e.target.value === 'school' || e.target.value === 'class') ? 'block' : 'none';
+  });
+
+  document.getElementById('sendNotif').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('notifMessageDiv');
+    msg.textContent = '';
+    try {
+      const targetType = document.getElementById('notifTarget').value;
+      let targetValue = document.getElementById('notifTargetValueInput').value;
+      if (targetType === 'individual' || targetType === 'board' || targetType === 'school' || targetType === 'class') {
+        if (!targetValue) throw new Error('Please enter the target ID.');
+      } else {
+        targetValue = null;
+      }
+
+      await api.post('/notifications/', {
+        title: document.getElementById('notifTitle').value,
+        message: document.getElementById('notifMessage').value,
+        target_type: targetType,
+        target_value: targetValue
+      });
+      showToast('Notification sent!');
+      document.getElementById('sendNotif').reset();
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.style.color = '#e74c3c';
+    }
+  });
+}
+
+async function loadNotifications() {
+  try {
+    const data = await api.get('/notifications/me');
+    const body = document.getElementById('notifBody');
+    body.innerHTML = '';
+    if (data.notifications.length === 0) {
+      body.innerHTML = '<tr><td colspan="6" style="text-align:center;">No notifications.</td></tr>';
+      return;
+    }
+    let unread = 0;
+    data.notifications.forEach(n => {
+      if (!n.is_read) unread++;
+      body.innerHTML += `
+        <tr>
+          <td>${n.title}</td>
+          <td>${n.message}</td>
+          <td>${n.sender_name}</td>
+          <td>${formatDate(n.created_at)}</td>
+          <td><span class="badge ${n.is_read ? 'badge-resolved' : 'badge-pending'}">${n.is_read ? 'Read' : 'Unread'}</span></td>
+          <td>${!n.is_read ? `<button onclick="markRead(${n.recipient_id})" class="btn-small">Mark Read</button>` : '-'}</td>
+        </tr>
+      `;
+    });
+    document.getElementById('unreadBadge').textContent = unread;
+    document.getElementById('unreadBadge').style.display = unread > 0 ? 'inline-block' : 'none';
+  } catch (err) {
+    document.getElementById('notifBody').innerHTML = `<tr><td colspan="6" style="color:red;">${err.message}</td></tr>`;
+  }
+}
+
+async function markRead(id) {
+  try {
+    await api.put(`/notifications/${id}/read`);
+    loadNotifications();
+  } catch (err) {}
+}
+
+loadNotifications();
+</script>
+
+</body>
+</html>

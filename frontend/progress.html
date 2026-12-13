@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learning Progress - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <h1 style="margin-bottom: 20px;">📈 Learning Progress</h1>
+
+        <!-- Teacher: Record Progress -->
+        <div id="teacherProgressForm" style="background: white; padding: 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.07); display: none;">
+            <h2>Record Student Progress</h2>
+            <form id="recordProgressForm">
+                <div class="form-grid">
+                    <div>
+                        <label>Student Name</label>
+                        <input type="text" id="progStudentName" placeholder="Student full name" required>
+                    </div>
+                    <div>
+                        <label>Score</label>
+                        <input type="number" id="progScore" min="0" max="100" required>
+                    </div>
+                </div>
+                <label>Remarks</label>
+                <textarea id="progRemarks" rows="3" placeholder="Teacher remarks"></textarea>
+                <button type="submit">Record Progress</button>
+            </form>
+            <div id="progMessage"></div>
+        </div>
+
+        <!-- Progress List -->
+        <h2>Progress Records</h2>
+        <table id="progressTable">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Topic</th>
+                    <th>Subject</th>
+                    <th>Score</th>
+                    <th>Remarks</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody id="progressBody">
+                <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+const user = getCurrentUser();
+const role = user ? user.role : null;
+
+if (role === 'teacher') {
+  document.getElementById('teacherProgressForm').style.display = 'block';
+}
+
+async function loadProgress() {
+  try {
+    const data = await api.get('/students/progress');
+    const body = document.getElementById('progressBody');
+    body.innerHTML = '';
+    if (data.progress.length === 0) {
+      body.innerHTML = '<tr><td colspan="6" style="text-align:center;">No progress records.</td></tr>';
+      return;
+    }
+    data.progress.forEach(p => {
+      body.innerHTML += `
+        <tr>
+          <td>${p.student_name || 'Student'}</td>
+          <td>${p.topic_name || '-'}</td>
+          <td>${p.subject_name || '-'}</td>
+          <td>${p.score !== null ? p.score : '-'}</td>
+          <td>${p.remarks || '-'}</td>
+          <td>${formatDate(p.date)}</td>
+        </tr>
+      `;
+    });
+  } catch (err) {
+    document.getElementById('progressBody').innerHTML = `<tr><td colspan="6" style="color:red;">${err.message}</td></tr>`;
+  }
+}
+
+// Teacher records progress
+if (document.getElementById('recordProgressForm')) {
+  document.getElementById('recordProgressForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('progMessage');
+    msg.textContent = '';
+    try {
+      // Find student by name
+      const users = await api.get('/users/');
+      const student = users.users.find(u => u.role === 'student' && u.name.toLowerCase() === document.getElementById('progStudentName').value.toLowerCase());
+      if (!student) throw new Error('Student not found.');
+
+      await api.post('/students/progress', {
+        student_id: student.id,
+        score: parseInt(document.getElementById('progScore').value),
+        remarks: document.getElementById('progRemarks').value
+      });
+      showToast('Progress recorded! Parent notified.');
+      loadProgress();
+      document.getElementById('recordProgressForm').reset();
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.style.color = '#e74c3c';
+    }
+  });
+}
+
+loadProgress();
+</script>
+
+</body>
+</html>

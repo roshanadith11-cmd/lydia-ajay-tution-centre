@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submit Doubts</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header>
+    <h1>Lydia Tuition Portal</h1>
+    <p>Student Doubt Section</p>
+</header>
+
+<div class="login-container">
+    <div class="login-card">
+
+        <h2>Ask Your Teacher</h2>
+
+        <form id="doubtForm">
+
+            <input type="text" id="studentId"
+                placeholder="Enter Student ID" required>
+
+            <input type="text" id="subject"
+                placeholder="Enter Subject" required>
+
+            <input type="text" id="topic"
+                placeholder="Enter Topic Name" required>
+
+            <textarea id="question"
+                placeholder="Write your question here..."
+                rows="5" required></textarea>
+
+            <button type="submit">Submit Doubt</button>
+
+        </form>
+
+        <p id="message"></p>
+
+        <br>
+
+        <a href="student-dashboard.html">Back to Dashboard</a>
+
+    </div>
+</div>
+
+<script>
+
+document.getElementById("doubtForm")
+.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const doubt = {
+        studentId: document.getElementById("studentId").value.trim(),
+        subject: document.getElementById("subject").value.trim(),
+        topic: document.getElementById("topic").value.trim(),
+        question: document.getElementById("question").value.trim(),
+        date: new Date().toLocaleDateString()
+    };
+
+    const doubts = JSON.parse(
+        localStorage.getItem("studentDoubts") || "[]"
+    );
+
+    doubts.push(doubt);
+
+    localStorage.setItem(
+        "studentDoubts",
+        JSON.stringify(doubts)
+    );
+
+    document.getElementById("message").innerText =
+        "Your doubt has been submitted successfully!";
+
+    document.getElementById("doubtForm").reset();
+
+});
+
+</script>
+
+</body>
+</html>

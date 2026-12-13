@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homework Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header>
+    <h1>Lydia Tuition Portal</h1>
+    <p>Homework Management</p>
+</header>
+
+<div class="login-container">
+    <div class="login-card">
+
+        <h2>Assigned Homework</h2>
+
+        <div id="homeworkList"></div>
+
+        <br>
+
+        <a href="student-dashboard.html">Back to Dashboard</a>
+
+    </div>
+</div>
+
+<script>
+
+function displayHomework() {
+
+    const homework = JSON.parse(
+        localStorage.getItem("homeworkList") || "[]"
+    );
+
+    const container = document.getElementById("homeworkList");
+
+    if (homework.length === 0) {
+        container.innerHTML = "<p>No homework assigned yet.</p>";
+        return;
+    }
+
+    container.innerHTML = "";
+
+    homework.forEach(function(item, index) {
+
+        container.innerHTML += `
+            <div class="dashboard-card">
+                <h3>${item.subject}</h3>
+                <p><b>Task:</b> ${item.task}</p>
+                <p><b>Due Date:</b> ${item.dueDate}</p>
+                <p><b>Status:</b> ${item.status}</p>
+
+                ${item.status === "Pending" ?
+                `<button onclick="markCompleted(${index})">
+                    Mark as Completed
+                </button>` : ""}
+            </div>
+        `;
+
+    });
+
+}
+
+function markCompleted(index) {
+
+    const homework = JSON.parse(
+        localStorage.getItem("homeworkList") || "[]"
+    );
+
+    homework[index].status = "Completed";
+
+    localStorage.setItem(
+        "homeworkList",
+        JSON.stringify(homework)
+    );
+
+    displayHomework();
+
+}
+
+displayHomework();
+
+</script>
+
+</body>
+</html>

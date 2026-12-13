@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard - Lydia Tuition Portal</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<div class="dashboard-container">
+    <div style="max-width: 1100px; width: 100%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+            <h1>Teacher Dashboard 👩‍🏫</h1>
+            <div class="role-badge role-teacher">Teacher</div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="dashboard-card">
+                <h2>📝 Save Today's Topic</h2>
+                <p>Record the topic covered today for your class.</p>
+                <button onclick="window.location.href='../topics.html'">Save Topic</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📚 Assign Homework</h2>
+                <p>Give homework to your students.</p>
+                <button onclick="window.location.href='../homework.html'">Assign Homework</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>❓ View Student Doubts</h2>
+                <p>See doubts raised by students and resolve them.</p>
+                <button onclick="window.location.href='../doubts.html'">View Doubts</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>👨‍👩‍👧 Parent Requirements</h2>
+                <p>View focus-area requests from parents.</p>
+                <button onclick="window.location.href='../requirements.html'">View Requirements</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📈 Record Progress</h2>
+                <p>Update student learning progress and scores.</p>
+                <button onclick="window.location.href='../progress.html'">Record Progress</button>
+            </div>
+
+            <div class="dashboard-card">
+                <h2>📢 Send Notification</h2>
+                <p>Notify students, parents or the whole tuition.</p>
+                <button onclick="window.location.href='../notifications.html'">Send Notification</button>
+            </div>
+
+            <div class="dashboard-card" id="teacherClassesCard">
+                <h2>📊 Classes Handled</h2>
+                <p id="teacherClassesList">Loading your assigned classes...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+renderNavbar('navbar');
+
+async function loadProfile() {
+  const user = getCurrentUser();
+  if (!user || user.role !== 'teacher') { window.location.href = '../login/teacher-login.html'; return; }
+  document.querySelector('.role-badge').textContent = `Teacher - ${user.name}`;
+}
+
+async function loadTeacherClasses() {
+  try {
+    const data = await api.get(`/users/${getCurrentUser().id}`);
+    const profile = data.profile || {};
+    const assignedClasses = profile.assigned_classes;
+
+    let classNames = [];
+    if (assignedClasses) {
+      try {
+        const classIds = typeof assignedClasses === 'string'
+          ? JSON.parse(assignedClasses)
+          : assignedClasses;
+        if (Array.isArray(classIds) && classIds.length > 0) {
+          const classesRes = await api.get('/master/classes');
+          const allClasses = classesRes.classes || [];
+          classNames = classIds
+            .map(cid => {
+              const c = allClasses.find(c => c.id === cid);
+              return c ? c.name : ('Class #' + cid);
+            })
+            .filter(Boolean);
+        }
+      } catch (e) {
+        console.error('Failed to parse assigned_classes', e);
+      }
+    }
+
+    document.getElementById('teacherClassesList').innerHTML = classNames.length
+      ? classNames.map(c => `<span style="display:inline-block; background:#e3f2fd; color:#1565c0; padding:4px 10px; margin:4px 6px; border-radius:16px; font-size:14px;">Grade ${c}</span>`).join('')
+      : '<span style="color:#888;">No classes assigned yet.</span>';
+  } catch (err) {
+    document.getElementById('teacherClassesList').textContent = 'Unable to load classes.';
+  }
+}
+
+loadProfile();
+loadTeacherClasses();
+</script>
+
+</body>
+</html>

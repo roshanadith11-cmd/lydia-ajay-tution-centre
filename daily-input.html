@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Learning Input</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Lydia Tuition Portal</h1>
+        <p>Daily Learning Input</p>
+    </header>
+
+    <div class="login-container">
+        <div class="login-card">
+
+            <h2>What Did You Learn Today?</h2>
+
+            <form id="learningForm">
+
+                <input type="text" id="studentId"
+                    placeholder="Enter Student ID" required>
+
+                <input type="text" id="subject"
+                    placeholder="Enter Subject" required>
+
+                <input type="text" id="topic"
+                    placeholder="What topic did you learn?" required>
+
+                <textarea id="learning"
+                    placeholder="Explain what you understood today..."
+                    rows="5" required></textarea>
+
+                <select id="understanding" required>
+                    <option value="">How well did you understand?</option>
+                    <option value="Very Well">Very Well</option>
+                    <option value="Good">Good</option>
+                    <option value="Need More Practice">Need More Practice</option>
+                </select>
+
+                <textarea id="difficulty"
+                    placeholder="Any difficulties or questions? (Optional)"
+                    rows="3"></textarea>
+
+                <button type="submit">Submit Learning Input</button>
+
+            </form>
+
+            <p id="message"></p>
+
+            <br>
+
+            <a href="student-dashboard.html">Back to Dashboard</a>
+
+        </div>
+    </div>
+
+    <script>
+
+        document.getElementById("learningForm")
+        .addEventListener("submit", function(event) {
+
+            event.preventDefault();
+
+            const record = {
+                studentId: document.getElementById("studentId").value.trim(),
+                subject: document.getElementById("subject").value.trim(),
+                topic: document.getElementById("topic").value.trim(),
+                learning: document.getElementById("learning").value.trim(),
+                understanding: document.getElementById("understanding").value,
+                difficulty: document.getElementById("difficulty").value.trim(),
+                date: new Date().toLocaleDateString()
+            };
+
+            const records = JSON.parse(
+                localStorage.getItem("learningInputs") || "[]"
+            );
+
+            records.push(record);
+
+            localStorage.setItem(
+                "learningInputs",
+                JSON.stringify(records)
+            );
+
+            document.getElementById("message").innerText =
+                "Your learning input has been submitted successfully!";
+
+            document.getElementById("learningForm").reset();
+
+        });
+
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assign Homework</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header>
+    <h1>Lydia Tuition Portal</h1>
+    <p>Teacher - Assign Homework</p>
+</header>
+
+<div class="login-container">
+    <div class="login-card">
+
+        <h2>Assign New Homework</h2>
+
+        <form id="homeworkForm">
+
+            <input type="text" id="subject"
+                placeholder="Enter Subject" required>
+
+            <textarea id="task"
+                placeholder="Enter Homework Details"
+                rows="4" required></textarea>
+
+            <label>Due Date</label>
+
+            <input type="date" id="dueDate" required>
+
+            <button type="submit">Assign Homework</button>
+
+        </form>
+
+        <p id="message"></p>
+
+        <br>
+
+        <a href="teacher-dashboard.html">Back to Teacher Dashboard</a>
+
+    </div>
+</div>
+
+<script>
+
+document.getElementById("homeworkForm")
+.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const homework = JSON.parse(
+        localStorage.getItem("homeworkList") || "[]"
+    );
+
+    homework.push({
+
+        subject: document.getElementById("subject").value.trim(),
+
+        task: document.getElementById("task").value.trim(),
+
+        dueDate: document.getElementById("dueDate").value,
+
+        status: "Pending"
+
+    });
+
+    localStorage.setItem(
+        "homeworkList",
+        JSON.stringify(homework)
+    );
+
+    document.getElementById("message").innerText =
+        "Homework assigned successfully!";
+
+    document.getElementById("homeworkForm").reset();
+
+});
+
+</script>
+
+</body>
+</html>

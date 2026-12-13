@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Lydia Tuition Portal</h1>
+        <p>Teacher Dashboard</p>
+    </header>
+
+    <div class="login-container">
+        <div class="login-card">
+
+            <h2 id="teacherWelcome">Welcome, Teacher!</h2>
+<p id="teacherGrades"></p>
+
+            <<form id="topicForm">
+
+    <!-- Your existing input fields -->
+
+    <button type="submit">Save Topic</button>
+
+</form>
+
+<br>
+
+<button onclick="window.location.href='add-homework.html'">
+    Assign Homework
+</button>
+<br><br>
+
+<button onclick="window.location.href='view-doubts.html'">
+    View Student Doubts
+</button>
+<br><br>
+
+<button onclick="window.location.href='student-records.html'">
+    View Student Records
+</button>   
+
+<p id="message"></p>
+
+            <p id="message"></p>
+
+            <br>
+
+            <a href="index.html">Back to Home</a>
+
+        </div>
+    </div>
+
+    <script>
+
+        document.getElementById("date").value =
+            new Date().toISOString().split("T")[0];
+
+        document.getElementById("topicForm")
+            .addEventListener("submit", function(event) {
+
+                event.preventDefault();
+
+                const subject =
+                    document.getElementById("subject").value;
+
+                const chapter =
+                    document.getElementById("chapter").value;
+
+                const topic =
+                    document.getElementById("topic").value;
+
+                const date =
+                    document.getElementById("date").value;
+
+                const topics = JSON.parse(
+                    localStorage.getItem("tuitionTopics") || "[]"
+                );
+
+                topics.push({
+                    subject: subject,
+                    chapter: chapter,
+                    topic: topic,
+                    date: date
+                });
+
+                localStorage.setItem(
+                    "tuitionTopics",
+                    JSON.stringify(topics)
+                );
+
+                document.getElementById("message").innerText =
+                    "Topic saved successfully!";
+
+                document.getElementById("topicForm").reset();
+
+                document.getElementById("date").value =
+                    new Date().toISOString().split("T")[0];
+
+            });
+
+    </script>
+
+</body>
+</html>
